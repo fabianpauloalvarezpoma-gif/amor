@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para Micaela</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --cream: #FAF3EA;
+  --cream-deep: #F1E6D6;
+  --terracotta: #C65D3B;
+  --terracotta-deep: #A8492C;
+  --night: #2B2440;
+  --night-deep: #1d1830;
+  --gold: #D9A14A;
+  --ink: #3D3530;
+  --ink-soft: #756859;
+  --display-font: "Fraunces", serif;
+  --body-font: "Inter", sans-serif;
+
+  /* variables que cambian entre modo día / modo noche */
+  --bg: var(--cream);
+  --bg-deep: var(--cream-deep);
+  --text-main: var(--ink);
+  --text-soft: var(--ink-soft);
+  --accent: var(--terracotta);
+  --accent-deep: var(--terracotta-deep);
+  --card-border: rgba(198, 93, 59, 0.25);
+}
+
+/* ---- MODO NOCHE: se activa solo con clase "night-mode" en <body>,
+   según la hora del dispositivo de quien abre la página (20:00–06:59) ---- */
+body.night-mode {
+  --bg: var(--night-deep);
+  --bg-deep: #241d38;
+  --text-main: #F1E6D6;
+  --text-soft: #B9AFCB;
+  --accent: var(--gold);
+  --accent-deep: #c98f3a;
+  --card-border: rgba(217, 161, 74, 0.25);
+}
+
+body.night-mode .hero-photo-slot,
+body.night-mode .photo-frame,
+body.night-mode .typewriter-box {
+  background: #241d38;
+}
+
+body.night-mode .letter-text:first-of-type::first-letter,
+body.night-mode .timeline-dot {
+  box-shadow: 0 0 0 5px var(--bg), 0 0 0 6px rgba(217, 161, 74, 0.25);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+body {
+  font-family: var(--body-font);
+  background: var(--bg);
+  color: var(--text-main);
+  overflow-x: hidden;
+  transition: background 0.6s ease, color 0.6s ease;
+}
+
+/* ============ PARTÍCULAS DE FONDO (pétalos sutiles) ============ */
+
+#petals-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.55;
+}
+
+/* ============ SOBRE / APERTURA ============ */
+
+#envelope-screen {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(160deg, var(--night) 0%, var(--night-deep) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  z-index: 100;
+  transition: opacity 0.9s ease, visibility 0.9s ease;
+}
+
+#envelope-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.envelope { position: relative; width: min(78vw, 320px); height: min(58vw, 230px); cursor: pointer; }
+
+.envelope-back, .envelope-front {
+  position: absolute; inset: 0;
+  background: var(--terracotta);
+  border-radius: 6px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+}
+.envelope-back { background: var(--terracotta-deep); }
+
+.envelope-letter {
+  position: absolute; left: 6%; right: 6%; bottom: 6%; height: 0%;
+  background: var(--cream); border-radius: 4px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+  transition: height 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+}
+
+.letter-line {
+  font-family: var(--display-font); font-style: italic; color: var(--ink-soft);
+  font-size: 0.95rem; opacity: 0; transition: opacity 0.4s ease 0.5s;
+}
+.letter-name {
+  font-family: var(--display-font); font-weight: 600; font-size: 1.6rem;
+  color: var(--terracotta-deep); opacity: 0; transition: opacity 0.4s ease 0.6s;
+}
+.envelope.open .letter-line, .envelope.open .letter-name { opacity: 1; }
+
+.envelope-flap {
+  position: absolute; top: 0; left: 0; right: 0; height: 55%;
+  background: var(--terracotta);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top center;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 3; box-shadow: 0 6px 14px rgba(0,0,0,0.2);
+}
+.envelope.open .envelope-flap { transform: rotateX(180deg); z-index: 0; }
+.envelope.open .envelope-letter { height: 78%; transform: translateY(-18%); }
+
+.wax-seal {
+  position: absolute; top: 48%; left: 50%; transform: translate(-50%, -50%);
+  width: 52px; height: 52px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--gold), #b8822f 70%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3); z-index: 4;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.wax-seal span { font-family: var(--display-font); font-weight: 600; font-size: 0.85rem; color: #3a2a10; letter-spacing: 0.5px; }
+.envelope.open .wax-seal { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+
+.open-hint {
+  color: var(--cream); font-size: 0.85rem; letter-spacing: 0.08em; opacity: 0.6;
+  animation: pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.85; } }
+
+/* ============ MÚSICA ============ */
+
+#music-toggle {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--night);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 50;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+  transition: transform 0.25s ease;
+}
+#music-toggle:hover { transform: scale(1.08); }
+#music-toggle svg { width: 20px; height: 20px; fill: var(--gold); }
+#music-toggle.playing svg .bar { animation: eq 0.9s ease-in-out infinite; }
+#music-toggle .bar:nth-child(2) { animation-delay: 0.15s; }
+#music-toggle .bar:nth-child(3) { animation-delay: 0.3s; }
+@keyframes eq { 0%, 100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
+
+/* ============ CONTENIDO PRINCIPAL ============ */
+
+#main-content { position: relative; max-width: 760px; margin: 0 auto; padding: 0 24px; z-index: 10; }
+
+.thread-line {
+  position: absolute; top: 0; bottom: 0; left: 14px; width: 1px;
+  background: repeating-linear-gradient(to bottom, var(--accent) 0px, var(--accent) 5px, transparent 5px, transparent 11px);
+  opacity: 0.35;
+}
+@media (max-width: 640px) { .thread-line { display: none; } }
+
+section { padding: 96px 0 72px; position: relative; }
+
+.eyebrow, .section-eyebrow {
+  display: inline-block; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600; margin-bottom: 18px;
+}
+
+/* ---- Hero ---- */
+
+.hero { padding-top: 64px; text-align: left; }
+
+.hero-title {
+  font-family: var(--display-font); font-weight: 600; font-size: clamp(2.4rem, 8vw, 3.6rem);
+  line-height: 1.08; color: var(--text-main); margin-bottom: 28px;
+  will-change: transform, opacity;
+}
+
+.hero-sub {
+  font-size: 1.05rem; line-height: 1.7; color: var(--text-soft); max-width: 540px;
+  margin-bottom: 32px; font-style: italic; font-family: var(--display-font);
+}
+
+/* ---- Contador en vivo ---- */
+
+.counter-box {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  background: var(--bg-deep);
+  border: 1px solid rgba(198, 93, 59, 0.25);
+  border-radius: 14px;
+  padding: 22px 28px;
+  margin-bottom: 40px;
+}
+
+.counter-unit { text-align: center; min-width: 56px; }
+.counter-num {
+  display: block; font-family: var(--display-font); font-weight: 600; font-size: 1.9rem;
+  color: var(--accent-deep); line-height: 1;
+}
+.counter-label { font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-soft); }
+
+.scroll-cue { margin-top: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: fit-content; }
+.scroll-cue span { width: 1px; height: 36px; background: var(--accent); opacity: 0.5; animation: scrollDown 2s ease-in-out infinite; }
+.scroll-cue p { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-soft); }
+@keyframes scrollDown { 0%, 100% { transform: scaleY(1); opacity: 0.3; } 50% { transform: scaleY(0.6); opacity: 0.7; } }
+
+/* ---- Letter section ---- */
+
+.letter-section { max-width: 620px; }
+.letter-text { font-size: 1.08rem; line-height: 1.85; color: var(--text-main); margin-bottom: 22px; }
+.letter-text:first-of-type::first-letter {
+  font-family: var(--display-font); font-size: 3.2rem; font-weight: 600; color: var(--accent);
+  float: left; line-height: 0.8; padding-right: 10px; padding-top: 4px;
+}
+
+.section-title {
+  font-family: var(--display-font); font-weight: 500; font-size: clamp(1.8rem, 5vw, 2.4rem);
+  color: var(--text-main); margin-bottom: 48px; max-width: 520px; line-height: 1.25;
+}
+
+/* ---- Timeline ---- */
+
+.timeline { display: flex; flex-direction: column; gap: 56px; }
+.timeline-item { position: relative; padding-left: 36px; }
+.timeline-dot {
+  position: absolute; left: 0; top: 6px; width: 11px; height: 11px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 5px var(--bg), 0 0 0 6px rgba(198, 93, 59, 0.25);
+}
+.timeline-date {
+  display: block; font-family: var(--display-font); font-style: italic; font-weight: 500;
+  font-size: 1.25rem; color: var(--accent-deep); margin-bottom: 10px;
+}
+.timeline-text { font-size: 1rem; line-height: 1.7; color: var(--text-soft); margin-bottom: 0; max-width: 480px; }
+
+/* ---- Fotos (con fallback automático) ---- */
+
+.photo-frame {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-deep);
+  border: 1.5px dashed var(--accent);
+  transition: transform 0.4s ease, box-shadow 0.4s ease;
+}
+
+.photo-frame.loaded:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgba(0,0,0,0.18);
+}
+
+.photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s ease;
+}
+
+.photo-frame.loaded:hover img {
+  transform: scale(1.04);
+}
+
+.photo-frame .placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--accent-deep);
+  text-align: center;
+  font-size: 0.85rem;
+  padding: 20px;
+}
+
+.photo-frame.loaded { border-style: solid; border-color: transparent; }
+.photo-frame.loaded .placeholder { display: none; }
+
+.slot-icon { font-family: var(--display-font); font-size: 1.6rem; line-height: 1; color: var(--accent); }
+.slot-text { font-weight: 500; max-width: 220px; }
+
+.hero-photo-slot { width: min(100%, 480px); aspect-ratio: 4 / 3; margin-top: 8px; }
+
+/* ---- Galería: 3 fotos ---- */
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.gallery-photo { aspect-ratio: 1 / 1; }
+@media (max-width: 560px) {
+  .gallery-grid { grid-template-columns: 1fr; gap: 18px; }
+  .gallery-photo { aspect-ratio: 4 / 3; }
+}
+
+/* ---- Razones ---- */
+
+.reasons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 32px; }
+@media (max-width: 560px) { .reasons-grid { grid-template-columns: 1fr; } }
+.reason-card {
+  border-top: 1px solid var(--card-border);
+  padding-top: 18px;
+  transition: transform 0.35s ease, padding-left 0.35s ease;
+}
+.reason-card:hover {
+  transform: translateX(4px);
+}
+.reason-mark { display: block; font-family: var(--display-font); font-style: italic; color: var(--gold); font-size: 0.95rem; margin-bottom: 10px; transition: transform 0.35s ease; }
+.reason-card:hover .reason-mark { transform: scale(1.15); }
+.reason-card p { font-size: 1rem; line-height: 1.65; color: var(--text-main); }
+
+/* ---- Momentos: tarjetas que se voltean ---- */
+
+.moments-section {
+  text-align: center;
+}
+
+.moments-hint-top {
+  color: var(--text-soft);
+  font-size: 0.95rem;
+  margin: 0 auto 36px;
+  max-width: 360px;
+}
+
+.moments-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+@media (max-width: 560px) {
+  .moments-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.moment-card {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  perspective: 1000px;
+  aspect-ratio: 1 / 1;
+  font-family: inherit;
+}
+
+.moment-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.moment-card.flipped .moment-card-inner {
+  transform: rotateY(180deg);
+}
+
+.moment-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.moment-front {
+  background: var(--bg-deep);
+  border: 1.5px dashed var(--accent);
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+.moment-front-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+
+.moment-front.has-photo {
+  border-style: solid;
+  border-color: transparent;
+}
+
+/* oscurece un poco la foto para que el texto se siga leyendo bien encima */
+.moment-front.has-photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.55) 100%);
+  z-index: 1;
+}
+
+.moment-front .moment-icon,
+.moment-front .moment-title {
+  position: relative;
+  z-index: 2;
+}
+
+.moment-front.has-photo .moment-title {
+  color: #fff;
+}
+
+.moment-front.has-photo .moment-icon {
+  color: var(--gold);
+}
+
+.moment-icon {
+  font-size: 1.3rem;
+  color: var(--gold);
+}
+
+.moment-title {
+  font-family: var(--display-font);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.moment-back {
+  background: var(--accent);
+  color: #fff;
+  transform: rotateY(180deg);
+}
+
+.moment-back p {
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+body.night-mode .moment-back {
+  background: var(--gold);
+  color: var(--night-deep);
+}
+
+/* ---- Sorpresa: corazón secreto ---- */
+
+.secret-heart-section {
+  text-align: center;
+}
+
+.secret-heart-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  width: 80px;
+  height: 80px;
+  margin: 12px auto 0;
+  display: block;
+  transition: transform 0.2s ease;
+}
+.secret-heart-btn:hover { transform: scale(1.08); }
+.secret-heart-btn:active { transform: scale(0.92); }
+
+.secret-heart-btn svg { width: 100%; height: 100%; }
+.secret-heart-btn .heart-shape {
+  fill: var(--accent);
+  transition: fill 0.3s ease;
+}
+.secret-heart-btn.opened .heart-shape { fill: var(--gold); }
+
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(1.1); }
+  40% { transform: scale(1); }
+  55% { transform: scale(1.08); }
+}
+.secret-heart-btn:not(.opened) svg { animation: heartbeat 1.8s ease-in-out infinite; }
+
+.secret-message {
+  max-width: 480px;
+  margin: 28px auto 0;
+  padding: 26px 28px;
+  background: var(--bg-deep);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  font-family: var(--display-font);
+  font-style: italic;
+  font-size: 1.1rem;
+  line-height: 1.7;
+  color: var(--text-main);
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  padding-top: 0;
+  padding-bottom: 0;
+  transition: max-height 0.6s ease, opacity 0.5s ease, padding 0.6s ease;
+}
+.secret-message.visible {
+  max-height: 300px;
+  opacity: 1;
+  padding-top: 26px;
+  padding-bottom: 26px;
+}
+
+/* ---- Firma animada ---- */
+
+.signature-draw {
+  width: 180px;
+  height: 60px;
+  margin: 0 auto;
+}
+.signature-draw path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 340;
+  stroke-dashoffset: 340;
+  transition: stroke-dashoffset 2.2s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.signature-draw.visible path {
+  stroke-dashoffset: 0;
+}
+
+/* ---- Carta escrita a máquina ---- */
+
+.typewriter-section {
+  max-width: 620px;
+}
+
+.typewriter-box {
+  background: var(--bg-deep);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  padding: 32px 28px;
+  min-height: 140px;
+}
+
+.typewriter-text {
+  font-family: var(--display-font);
+  font-style: italic;
+  font-size: 1.15rem;
+  line-height: 1.8;
+  color: var(--text-main);
+}
+
+.typewriter-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: var(--accent);
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: blink 0.9s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ---- Cierre ---- */
+
+.closing-section {
+  text-align: center; background: var(--night); margin: 0 -24px; padding: 96px 24px; color: var(--cream);
+}
+.closing-section .section-eyebrow { color: var(--gold); }
+.closing-text {
+  font-family: var(--display-font); font-size: clamp(1.3rem, 4vw, 1.7rem); font-style: italic;
+  line-height: 1.6; max-width: 560px; margin: 0 auto 32px;
+}
+.signature { font-family: var(--display-font); font-size: 1.1rem; color: var(--gold); margin-bottom: 44px; }
+.closing-section .photo-frame { border-color: var(--gold); background: rgba(217, 161, 74, 0.08); }
+.closing-section .placeholder { color: var(--gold); }
+.closing-section .slot-icon { color: var(--gold); }
+.final-photo { width: min(100%, 380px); aspect-ratio: 1 / 1; margin: 0 auto; }
+
+.page-footer { text-align: center; padding: 48px 0 64px; color: var(--text-soft); font-size: 0.8rem; letter-spacing: 0.04em; }
+
+/* ---- Reveal en scroll ---- */
+
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.8s ease, transform 0.8s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+:focus-visible { outline: 2px solid var(--terracotta-deep); outline-offset: 3px; }
+</style>
+</head>
+<body>
+
+  <canvas id="petals-canvas"></canvas>
+
+  <!-- ====== MÚSICA DE FONDO ======
+       ✏️ Para poner tu canción: pon el archivo de audio dentro de la
+       carpeta "img" (o donde prefieras) y cambia el "src" de abajo
+       con el nombre exacto de tu archivo. Si no pones ninguna canción,
+       el botón simplemente no sonará, sin generar ningún error. -->
+  <audio id="bg-music" src="img/musica.mp3" loop preload="none"></audio>
+
+  <button id="music-toggle" aria-label="Reproducir o pausar música">
+    <svg viewBox="0 0 24 24">
+      <rect class="bar" x="4" y="9" width="3" height="6" rx="1"/>
+      <rect class="bar" x="10.5" y="5" width="3" height="14" rx="1"/>
+      <rect class="bar" x="17" y="9" width="3" height="6" rx="1"/>
+    </svg>
+  </button>
+
+  <!-- ====== SOBRE / APERTURA ====== -->
+  <div id="envelope-screen">
+    <div class="envelope" id="envelope">
+      <div class="envelope-back"></div>
+      <div class="envelope-flap"></div>
+      <div class="envelope-letter">
+        <p class="letter-line">Para</p>
+        <p class="letter-name">Micaela</p>
+      </div>
+      <div class="envelope-front"></div>
+      <div class="wax-seal" id="waxSeal"><span>P&amp;M</span></div>
+    </div>
+    <p class="open-hint">tócame para abrir</p>
+  </div>
+
+  <!-- ====== CONTENIDO PRINCIPAL ====== -->
+  <main id="main-content">
+    <div class="thread-line" aria-hidden="true"></div>
+
+    <!-- HERO -->
+    <section class="hero">
+      <p class="eyebrow">una carta para vos</p>
+      <h1 class="hero-title">Micaela,<br>esto es para ti.</h1>
+      <!-- ✏️ EDITA AQUÍ: tu frase de apertura -->
+      <p class="hero-sub">
+        No sé escribir cartas bonitas, pero sé que desde que estás en mi vida
+        todo tiene un poco más de color. Esto es un pequeño mapa de "nosotros":
+        lo que fuimos, lo que somos y lo que quiero que sigamos siendo.
+      </p>
+
+      <!-- Contador en vivo: cambia la fecha de abajo por la fecha real -->
+      <div class="counter-box" id="counter-box"></div>
+
+      <!-- FOTO PRINCIPAL: ponla en la carpeta img/ con el nombre foto1.jpg -->
+      <div class="photo-frame hero-photo-slot" data-img="foto1">
+        <div class="placeholder">
+          <span class="slot-icon">＋</span>
+          <span class="slot-text">Foto principal — la que más te guste de los dos</span>
+        </div>
+      </div>
+
+      <div class="scroll-cue" aria-hidden="true"><span></span><p>seguí leyendo</p></div>
+    </section>
+
+    <!-- CARTA / INTRO -->
+    <section class="letter-section">
+      <span class="section-eyebrow">cómo empezó</span>
+      <!-- ✏️ EDITA AQUÍ: cómo se conocieron -->
+      <p class="letter-text">
+        Todavía me acuerdo de los nervios antes de hablarte por primera vez.
+        No sabía que esa charla iba a convertirse en esto: en mensajes hasta
+        tarde, en planes pequeños que se volvieron costumbre, en una persona
+        que ahora es parte de mi día sin que me lo tenga que preguntar.
+        Cada dia que pasa mi amor me siento mas feliz, mas completo y enamorado
+        de vos. Gracias por ser parte de mi vida y por hacerme sentir tan especial
+        e importante. Te amo con todo mi corazón y espero que podamos seguir construyendo
+        un futuro lleno de amor, risas y recuerdos inolvidables.
+      </p>
+      <p class="letter-text">
+        Llevamos seis meses juntos, y aunque suene poco tiempo en un
+        calendario, para mí ha sido suficiente para darme cuenta de algo
+        simple: contigo todo es más fácil. Más liviano. Más real.
+      </p>
+    </section>
+
+    <!-- LÍNEA DE TIEMPO -->
+    <section class="timeline-section">
+      <span class="section-eyebrow">nuestra línea de tiempo</span>
+      <h2 class="section-title">Algunos momentos que no quiero olvidar</h2>
+      <div class="timeline">
+
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-content">
+            <span class="timeline-date">El día que te conocí</span>
+            <!-- ✏️ EDITA AQUÍ -->
+            <p class="timeline-text">Cuando empeze a hablar contigo tenia mucho miedo del rechazo
+                                      que me dejes asi nada mas por que me pareciste una persona muy linda  
+                                      muy bonita, hermosa y no solo como persona sino fisicamente, tenia miedo 
+                                      de que acabe eso , que solo sea un tiempo, que sea pasajero , que no 
+                                      signifique nada par vos.</p>
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-content">
+            <span class="timeline-date">Nuestra primera salida</span>
+            <!-- ✏️ EDITA AQUÍ -->
+            <p class="timeline-text">La vez que salimos fue algo hermoso , yendo al cine a ver el Conjuro jaja,
+                                      me acuerdo que estabamos muy nerviosos y no sabiamos que decirnos, 
+                                      pero despues de eso nos dimos cuenta que nos llevabamos muy bien y 
+                                      que nos gustabamos mucho, la verdad no vimos la pelicula jaja, pero ese dia
+                                      fue increible y muy sincero para los dos.</p>
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-content">
+            <span class="timeline-date">Hoy</span>
+            <!-- ✏️ EDITA AQUÍ -->
+            <p class="timeline-text">Hoy ya es muy diferente a lo que eramos antes ,tanto como personas 
+                                      y como relacion , TE AMO demasiado y quiero que estes siempre conmigo 
+                                      ojala nunca se hubiera acabado esa epoca de la pre , que nunca nos separaramos los sabados
+                                      aunque eran solo vistas eran cosas que son simples pero necesarias para saber 
+                                      que los dos nos gustabamos, pero ahora tengo la suerte de tenerte, presumir
+                                      que estoy contigo , que duramos tanto y esto es el inicio de algo mas grande  
+                                      TE AMO MI AMOR.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- GALERÍA: solo 2 fotos más (ya usamos 1 arriba) -->
+    <section class="gallery-section">
+      <span class="section-eyebrow">nosotros, en fotos</span>
+      <h2 class="section-title">Pequeños recuerdos</h2>
+      <div class="gallery-grid">
+        <!-- Pon estas dos fotos en img/ como foto2.jpg y foto3.jpg -->
+        <div class="photo-frame gallery-photo" data-img="foto2">
+          <div class="placeholder"><span class="slot-icon">＋</span><span class="slot-text">Foto 2</span></div>
+        </div>
+        <div class="photo-frame gallery-photo" data-img="foto3">
+          <div class="placeholder"><span class="slot-icon">＋</span><span class="slot-text">Foto 3</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RAZONES -->
+    <section class="reasons-section">
+      <span class="section-eyebrow">por qué tú</span>
+      <h2 class="section-title">Algunas cosas que quiero que sepas</h2>
+      <!-- ✏️ EDITA AQUÍ: cambiá al menos 2-3 por algo específico de ella -->
+      <div class="reasons-grid">
+        <div class="reason-card"><span class="reason-mark">01</span><p>Porque te ríes y eso me contagia siempre, me hace olvidar mis preocupaciones,
+                                                                      mis problemas, y soy feliz a tu lado.</p></div>
+        <div class="reason-card"><span class="reason-mark">02</span><p>Porque te preocupas por las personas que quieres de una forma que no es fácil de encontrar.</p></div>
+        <div class="reason-card"><span class="reason-mark">03</span><p>Porque con las cosas simples, como hablar de cualquier cosa, el tiempo se me pasa volando.</p></div>
+        <div class="reason-card"><span class="reason-mark">04</span><p>Porque cuando tengo un mal día, sé que contártelo a ti ya lo hace más liviano, por que siempre me apoyas y estas ahi.</p></div>
+      </div>
+    </section>
+
+    <!-- MOMENTOS: tarjetas que se voltean al tocarlas -->
+    <section class="moments-section">
+      <span class="section-eyebrow">pequeños momentos</span>
+      <h2 class="section-title">Toca cada tarjeta</h2>
+      <p class="moments-hint-top">cada una esconde algo del otro lado</p>
+      <!-- ✏️ EDITA AQUÍ: cambiá el título corto y el mensaje de cada tarjeta.
+           Para poner una foto al frente de cada tarjeta, ponla en la carpeta
+           img/ con el nombre momento1.jpg, momento2.jpg, momento3.jpg,
+           momento4.jpg y momento5.jpg. Si no pones la foto, queda el
+           diseño con el ícono ✦ como está ahora. -->
+      <div class="moments-grid">
+
+        <button class="moment-card" type="button">
+          <div class="moment-card-inner">
+            <div class="moment-face moment-front" data-img="momento1">
+              <span class="moment-icon">✦</span>
+              <span class="moment-title">inicio</span>
+            </div>
+            <div class="moment-face moment-back">
+              <p>En el lugar que mas extraño pero del lugar del cual me enamore del amor de mi vida, este lugar nos unio , nos hizo chocarnos en la vida del otro.</p>
+            </div>
+          </div>
+        </button>
+
+        <button class="moment-card" type="button">
+          <div class="moment-card-inner">
+            <div class="moment-face moment-front" data-img="momento2">
+              <span class="moment-icon">✦</span>
+              <span class="moment-title">primer encuentro</span>
+            </div>
+            <div class="moment-face moment-back">
+              <p>La primera vez que nos vimos en persona. Estaba más nervioso de lo parecia, pero una invitacion muy bonita de tu parte por mi cumpleaños.</p>
+            </div>
+          </div>
+        </button>
+
+        <button class="moment-card" type="button">
+          <div class="moment-card-inner">
+            <div class="moment-face moment-front" data-img="momento3">
+              <span class="moment-icon">✦</span>
+              <span class="moment-title">esa noche</span>
+            </div>
+            <div class="moment-face moment-back">
+              <p>Una conversación que terminó tarde y no quise que termine, siempre pasa el tiempo rapido a tu lado , pero las noches son donde soy yo,sincero a vos y solo a vos.</p>
+            </div>
+          </div>
+        </button>
+
+        <button class="moment-card" type="button">
+          <div class="moment-card-inner">
+            <div class="moment-face moment-front" data-img="momento4">
+              <span class="moment-icon">✦</span>
+              <span class="moment-title">lo supe</span>
+            </div>
+            <div class="moment-face moment-back">
+              <p>El día que supe que esto iba en serio para mí, cuando estabas en mi pecho y te sentia, sabia que habia encontrado a la persona correcta y leal.</p>
+            </div>
+          </div>
+        </button>
+
+        <button class="moment-card" type="button">
+          <div class="moment-card-inner">
+            <div class="moment-face moment-front" data-img="momento5">
+              <span class="moment-icon">✦</span>
+              <span class="moment-title">hoy</span>
+            </div>
+            <div class="moment-face moment-back">
+              <p>Hoy. Acá, armando esto para ti, es sorprendente en todo lo que me has convertido , solo aparezco yo por que es la persona que mas que ama.</p>
+            </div>
+          </div>
+        </button>
+
+      </div>
+    </section>
+
+
+    <!-- CARTA QUE SE ESCRIBE SOLA -->
+    <section class="typewriter-section">
+      <span class="section-eyebrow">algo más, solo para ti</span>
+      <div class="typewriter-box">
+        <p class="typewriter-text" id="typewriter-text"> TE AMO EN ESTA VIDA Y EN MUCHAS MAS, QUIERO QUE ESTES AQUI HASTA CUANDO LA VIDA ME LO PERMITA PERO SABIENDO QUE ESCOGI A LA PERSONA CORRECTA, PARA VIVIR MI VIDA A TU LADO.</p>
+      </div>
+    </section>
+
+    <!-- SORPRESA: corazón con mensaje secreto -->
+    <section class="secret-heart-section">
+      <span class="section-eyebrow">una última cosa</span>
+      <h2 class="section-title" style="margin: 0 auto 8px;">Toca el corazón</h2>
+      <p style="color: var(--text-soft); font-size: 0.95rem; margin-bottom: 4px;">hay algo escondido aquí, solo para ti</p>
+      <button class="secret-heart-btn" id="secretHeartBtn" aria-label="Revelar mensaje secreto">
+        <svg viewBox="0 0 24 24">
+          <path class="heart-shape" d="M12 21s-7.5-4.6-10-9.3C0.3 8.1 1.8 4.5 5.3 3.5c2.2-0.6 4.2 0.3 5.4 2 1.2-1.7 3.2-2.6 5.4-2 3.5 1 5 4.6 3.3 8.2C19.5 16.4 12 21 12 21z"/>
+        </svg>
+      </button>
+      <!-- ✏️ EDITA AQUÍ: el mensaje secreto -->
+      <div class="secret-message" id="secretMessage">
+        Si llegaste hasta aquí, leíste toda esta carta de principio a fin —
+        y eso ya me dice mucho de cómo eres conmigo. Gracias por darle a
+        esto la atención que mereces. Te quiero, hoy y en todos los días
+        normales que se vienen, que también quiero vivir contigo.
+      </div>
+    </section>
+
+    <!-- CIERRE -->
+    <section class="closing-section">
+      <span class="section-eyebrow">para terminar</span>
+      <!-- ✏️ EDITA AQUÍ: tu mensaje final -->
+      <p class="closing-text">
+        Micaela, no necesito una fecha especial para decirte esto: quiero
+        seguir construyendo contigo, con calma, sin apuro, sumando momentos
+        como los de esta página. Gracias por elegirme también a mí, todos
+        los días. Te quiero.
+      </p>
+
+      <!-- Foto final opcional: ponla en img/ como foto4.jpg -->
+      <div class="photo-frame final-photo" data-img="foto4">
+        <div class="placeholder">
+          <span class="slot-icon">＋</span>
+          <span class="slot-text">Una última foto (opcional)</span>
+        </div>
+      </div>
+
+      <svg class="signature-draw" id="signatureDraw" viewBox="0 0 180 60">
+        <path d="M10,40 C20,15 30,15 35,35 C38,45 40,30 45,25 C50,20 55,40 62,38 C68,36 65,18 75,20 C85,22 80,42 92,40 C100,38 98,22 108,24 C118,26 112,44 125,40 C135,37 138,20 148,22 C155,23 158,35 165,30" />
+      </svg>
+    </section>
+
+    <footer class="page-footer"><p>hecho con tiempo y Amor , para ti.</p></footer>
+  </main>
+
+<script>
+/* =========================================================
+   0) MODO NOCHE AUTOMÁTICO
+   ---------------------------------------------------------
+   Entre las 20:00 y las 06:59 (hora del dispositivo de quien
+   abre la página) se activa una paleta más íntima y oscura.
+   No requiere nada de tu parte, es automático.
+========================================================= */
+(function setNightMode() {
+  const hour = new Date().getHours();
+  const isNight = hour >= 20 || hour < 7;
+  if (isNight) {
+    document.body.classList.add('night-mode');
+  }
+})();
+
+/* =========================================================
+   1) BÚSQUEDA AUTOMÁTICA DE IMÁGENES (foto1, foto2, foto3, foto4)
+   ---------------------------------------------------------
+   El script busca cada imagen dentro de la carpeta img/ con
+   extensión .jpg. Si encuentra el archivo, lo muestra. Si no
+   lo encuentra, deja el placeholder.
+
+   👉 PASOS PARA PONER TUS FOTOS (no hay que tocar el HTML):
+   1. Crea una carpeta llamada "img" en el mismo lugar donde
+      está este archivo index.html (al lado, no adentro de
+      otra carpeta).
+   2. Pon tus 4 fotos dentro de esa carpeta, todas en formato
+      .jpg, nombradas exactamente: foto1.jpg, foto2.jpg,
+      foto3.jpg, foto4.jpg
+
+   Estructura de carpetas esperada:
+     mi-carpeta/
+       ├── index.html   (este archivo)
+       └── img/
+            ├── foto1.jpg   (foto principal, arriba)
+            ├── foto2.jpg   (galería)
+            ├── foto3.jpg   (galería)
+            └── foto4.jpg   (foto de cierre, opcional)
+========================================================= */
+
+const EXTENSIONS = ['jpg'];
+const IMG_FOLDER = 'img/';
+
+function tryLoadImage(frame, baseName, extIndex = 0) {
+  if (extIndex >= EXTENSIONS.length) return; // no se encontró ninguna, se queda el placeholder
+
+  const ext = EXTENSIONS[extIndex];
+  const path = `${IMG_FOLDER}${baseName}.${ext}`;
+  const testImg = new Image();
+  testImg.decoding = 'async';
+  testImg.loading = 'eager';
+
+  testImg.onload = () => {
+    const realImg = document.createElement('img');
+    realImg.decoding = 'async';
+    realImg.src = path;
+    realImg.alt = baseName;
+
+    if (frame.classList.contains('moment-front')) {
+      // tarjetas de "momentos": la foto va de fondo, detrás del
+      // ícono y el título, así que se inserta primero
+      realImg.className = 'moment-front-photo';
+      frame.insertBefore(realImg, frame.firstChild);
+      frame.classList.add('has-photo');
+    } else {
+      // fotos normales (hero, galería, cierre)
+      frame.appendChild(realImg);
+      frame.classList.add('loaded');
+    }
+  };
+
+  testImg.onerror = () => {
+    // pequeña espera entre intentos para no disparar varias peticiones
+    // de golpe y mantener el indicador de carga del navegador encendido
+    setTimeout(() => tryLoadImage(frame, baseName, extIndex + 1), 0);
+  };
+
+  testImg.src = path;
+}
+
+// Esperamos a que la página esté completamente cargada antes de buscar
+// las fotos, así no se mezclan con la carga inicial del sitio y el
+// navegador no muestra el ícono de "cargando" de forma indefinida.
+window.addEventListener('load', () => {
+  document.querySelectorAll('.photo-frame[data-img], .moment-front[data-img]').forEach(frame => {
+    tryLoadImage(frame, frame.dataset.img);
+  });
+});
+
+/* =========================================================
+   2) ABRIR EL SOBRE
+========================================================= */
+const envelope = document.getElementById('envelope');
+const envelopeScreen = document.getElementById('envelope-screen');
+const waxSeal = document.getElementById('waxSeal');
+
+// Pequeño sonido tipo "campanita" generado en el momento, sin necesitar
+// ningún archivo de audio. Si el navegador bloquea audio, simplemente no suena.
+function playOpenChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = ctx.currentTime;
+    const freqs = [523.25, 659.25, 783.99]; // do-mi-sol, un acorde sencillo
+    freqs.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, now + i * 0.09);
+      gain.gain.linearRampToValueAtTime(0.07, now + i * 0.09 + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.9);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.09);
+      osc.stop(now + i * 0.09 + 1);
+    });
+  } catch (e) {
+    // si el navegador no permite audio aquí, no pasa nada
+  }
+}
+
+function openEnvelope() {
+  if (envelope.classList.contains('open')) return;
+  envelope.classList.add('open');
+  playOpenChime();
+  setTimeout(() => {
+    envelopeScreen.classList.add('hidden');
+    document.body.style.overflow = 'auto';
+  }, 1200);
+}
+envelope.addEventListener('click', openEnvelope);
+waxSeal.addEventListener('click', openEnvelope);
+document.body.style.overflow = 'hidden';
+
+/* =========================================================
+   3) MÚSICA DE FONDO
+========================================================= */
+const musicBtn = document.getElementById('music-toggle');
+const bgMusic = document.getElementById('bg-music');
+let isPlaying = false;
+
+musicBtn.addEventListener('click', () => {
+  if (!isPlaying) {
+    bgMusic.play().catch(() => {
+      // si no hay archivo musica.mp3 todavía, no pasa nada, solo no sonará
+    });
+    musicBtn.classList.add('playing');
+  } else {
+    bgMusic.pause();
+    musicBtn.classList.remove('playing');
+  }
+  isPlaying = !isPlaying;
+});
+
+/* =========================================================
+   4) CONTADOR DE TIEMPO JUNTOS (EN VIVO)
+   ---------------------------------------------------------
+   👉 CAMBIA ESTA FECHA por la fecha real en que empezaron
+   a salir, en formato AAAA-MM-DD (año-mes-día).
+   Ejemplo de hoy usado como referencia: 6 meses atrás.
+========================================================= */
+const FECHA_INICIO = '2025-12-26'; // ✏️ EDITA AQUÍ: tu fecha real
+
+function updateCounter() {
+  const start = new Date(FECHA_INICIO + 'T00:00:00');
+  const now = new Date();
+  let diffMs = now - start;
+  if (diffMs < 0) diffMs = 0;
+
+  const totalSeconds = Math.floor(diffMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const months = Math.floor(days / 30.44);
+  const remDays = Math.floor(days - months * 30.44);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  const box = document.getElementById('counter-box');
+  box.innerHTML = `
+    <div class="counter-unit"><span class="counter-num">${months}</span><span class="counter-label">meses</span></div>
+    <div class="counter-unit"><span class="counter-num">${remDays}</span><span class="counter-label">días</span></div>
+    <div class="counter-unit"><span class="counter-num">${hours}</span><span class="counter-label">horas</span></div>
+    <div class="counter-unit"><span class="counter-num">${minutes}</span><span class="counter-label">min</span></div>
+    <div class="counter-unit"><span class="counter-num">${seconds}</span><span class="counter-label">seg</span></div>
+  `;
+}
+updateCounter();
+setInterval(updateCounter, 1000); // se actualiza cada segundo
+
+/* =========================================================
+   5) EFECTO MÁQUINA DE ESCRIBIR
+========================================================= */
+// ✏️ EDITA AQUÍ: el texto que se "escribe sola" en la carta
+const TYPEWRITER_MESSAGE = "Si algún día tienes un mal día, quiero que abras esta página otra vez y te acuerdes de todo lo que construimos. Esto recién empieza.";
+
+function typeWriterEffect() {
+  const el = document.getElementById('typewriter-text');
+  let i = 0;
+  el.innerHTML = '<span class="typewriter-cursor"></span>';
+
+  function type() {
+    if (i <= TYPEWRITER_MESSAGE.length) {
+      el.innerHTML = TYPEWRITER_MESSAGE.slice(0, i) + '<span class="typewriter-cursor"></span>';
+      i++;
+      setTimeout(type, 38);
+    }
+  }
+  type();
+}
+
+/* =========================================================
+   6) PARTÍCULAS SUTILES (pétalos cayendo)
+========================================================= */
+const canvas = document.getElementById('petals-canvas');
+const ctx = canvas.getContext('2d');
+let petals = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function createPetal() {
+  return {
+    x: Math.random() * canvas.width,
+    y: -10,
+    size: 4 + Math.random() * 5,
+    speed: 0.4 + Math.random() * 0.7,
+    drift: (Math.random() - 0.5) * 0.6,
+    opacity: 0.2 + Math.random() * 0.35,
+    rotation: Math.random() * 360,
+    rotSpeed: (Math.random() - 0.5) * 1.2
+  };
+}
+
+for (let i = 0; i < 18; i++) {
+  const p = createPetal();
+  p.y = Math.random() * canvas.height;
+  petals.push(p);
+}
+
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let petalsAnimId = null;
+
+function animatePetals() {
+  if (prefersReducedMotion) return; // respeta accesibilidad, no anima si el usuario lo pidió
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  petals.forEach(p => {
+    p.y += p.speed;
+    p.x += p.drift;
+    p.rotation += p.rotSpeed;
+
+    if (p.y > canvas.height + 10) {
+      Object.assign(p, createPetal());
+    }
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate((p.rotation * Math.PI) / 180);
+    ctx.globalAlpha = p.opacity;
+    ctx.fillStyle = '#C65D3B';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, p.size, p.size * 0.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  petalsAnimId = requestAnimationFrame(animatePetals);
+}
+petalsAnimId = requestAnimationFrame(animatePetals);
+
+// pausamos la animación si el usuario cambia de pestaña, así no consume
+// recursos de fondo ni mantiene actividad innecesaria en el navegador
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (petalsAnimId) cancelAnimationFrame(petalsAnimId);
+  } else if (!prefersReducedMotion) {
+    petalsAnimId = requestAnimationFrame(animatePetals);
+  }
+});
+
+/* =========================================================
+   7) TARJETAS DE MOMENTOS (flip al tocar)
+========================================================= */
+document.querySelectorAll('.moment-card').forEach(card => {
+  card.addEventListener('click', () => {
+    card.classList.toggle('flipped');
+  });
+});
+
+/* =========================================================
+   8) CORAZÓN SECRETO
+========================================================= */
+const secretBtn = document.getElementById('secretHeartBtn');
+const secretMsg = document.getElementById('secretMessage');
+
+secretBtn.addEventListener('click', () => {
+  const isOpen = secretMsg.classList.toggle('visible');
+  secretBtn.classList.toggle('opened', isOpen);
+  if (isOpen) {
+    secretMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+});
+
+/* =========================================================
+   9) PARALLAX SUTIL EN EL TÍTULO PRINCIPAL
+========================================================= */
+const heroTitle = document.querySelector('.hero-title');
+if (!prefersReducedMotion && heroTitle) {
+  window.addEventListener('scroll', () => {
+    const scrolled = window.scrollY;
+    if (scrolled < 600) {
+      heroTitle.style.transform = `translateY(${scrolled * 0.15}px)`;
+      heroTitle.style.opacity = String(1 - scrolled / 500);
+    }
+  }, { passive: true });
+}
+
+/* =========================================================
+   10) REVELAR SECCIONES AL HACER SCROLL (incluye firma animada)
+========================================================= */
+const revealEls = document.querySelectorAll(
+  '.letter-section, .timeline-item, .gallery-section, .reasons-section, .closing-section, .section-title, .reason-card, .typewriter-section, .moments-section, .secret-heart-section'
+);
+revealEls.forEach(el => el.classList.add('reveal'));
+
+let typewriterStarted = false;
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      if (entry.target.classList.contains('typewriter-section') && !typewriterStarted) {
+        typewriterStarted = true;
+        typeWriterEffect();
+      }
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.15 });
+
+revealEls.forEach(el => observer.observe(el));
+
+// la firma se dibuja sola cuando el cierre entra en pantalla
+const signatureObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      document.getElementById('signatureDraw').classList.add('visible');
+      signatureObserver.disconnect();
+    }
+  });
+}, { threshold: 0.4 });
+signatureObserver.observe(document.querySelector('.closing-section'));
+</script>
+</body>
+</html>
